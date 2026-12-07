@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e9557f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="宝宝记录">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>宝宝成长记录</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sweet, playful, still quick to use one-handed at 3am
+   IDEA: a baby picture-book record, with a little bear mascot and smiling objects
+   PICTURE: bear on a cloud in the header, smiling bottle/diaper/moon buttons
+   COLOUR/TYPE: candy pink field, sky, lemon, mint, lavender pastels; ZCOOL KuaiLe + Baloo 2
+   LAYOUT: header with age + mascot, timers, quick buttons, day summary, timeline, growth */
+:root{color-scheme:light dark;--bg:light-dark(#fff7f9,#1c1930);--card:light-dark(#fff,#272240);--ink:light-dark(#4a3550,#f3ecfb);--mute:light-dark(#8f7d98,#b3a8c6);--line:light-dark(#f6e3ea,#363052);--field:light-dark(#ffe1ea,#2b2447);--a:light-dark(#e9557f,#ff9fb8);--b:light-dark(#3d93d6,#8cc8f5);--c:light-dark(#8b6ae0,#c2adff);--p1:light-dark(#ffe6ee,#3b2a48);--p2:light-dark(#e2f2ff,#25304d);--p3:light-dark(#fff4cf,#3a3440);--p4:light-dark(#dcf7e8,#233a3c);--p5:light-dark(#ece5ff,#2f2a52)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg) radial-gradient(circle,color-mix(in srgb,var(--a) 13%,transparent) 2px,transparent 2.6px) 0 0/30px 30px;color:var(--ink);font:16px/1.55 "Baloo 2","Noto Sans SC",system-ui,"PingFang SC",sans-serif;overflow-x:clip}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,14px)}
+h1,h2,.cute{font-family:"ZCOOL KuaiLe","Baloo 2","PingFang SC",sans-serif;font-weight:400}
+h2{font-size:24px;margin:0 0 12px;line-height:1.2}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ico{width:40px;height:40px;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--field);padding:18px 0 26px;border-radius:0 0 36px 36px}
+.hd{display:grid;grid-template-columns:minmax(0,1fr) clamp(140px,28vw,240px);gap:8px;align-items:center}
+.hd h1{font-size:clamp(30px,6vw,44px);line-height:1.08;margin:0;text-wrap:balance}
+.age{margin:8px 0 12px;color:var(--mute);font-size:16px}
+.age b{color:var(--a);font-weight:800}
+.ghost{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:6px 18px;min-height:44px;font-weight:700}
+.bear{width:100%;height:auto;display:block}
+.tw{animation:tw 2.4s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+.tw2{animation-delay:1.2s}
+@keyframes tw{50%{opacity:.25;transform:scale(.6)}}
+.float{animation:fl 4s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-5px)}}
+.timers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.tm{background:var(--card);border-radius:24px;padding:14px 16px;border:2px solid var(--line);box-shadow:0 10px 22px -16px rgba(200,80,120,.45)}
+.tm .k{display:flex;gap:8px;align-items:center;font-size:16px}
+.tm .v{font-size:clamp(26px,5vw,34px);font-weight:800;line-height:1.1;margin:6px 0 2px;color:var(--a)}
+.tm .s{font-size:13px;color:var(--mute);min-height:20px}
+.tm .go{margin-top:10px;width:100%;min-height:44px;border:0;border-radius:999px;background:var(--c);color:#fff;font-weight:800}
+@media(max-width:600px){.timers{grid-template-columns:1fr}.tm{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px}.tm .v{margin:2px 0}.tm .go{grid-column:1/-1}.hd{grid-template-columns:minmax(0,1fr) 120px}}
+</style>
+<div class="app"><div class="tab" id="t-home">
+<header class="top">
+ <div class="wrap">
+  <div class="hd">
+   <div>
+    <h1 id="title">宝宝成长记录</h1>
+    <p class="age" id="age">先设置预产期或出生日期</p>
+    <button class="ghost" id="setBtn">设置宝宝资料</button>
+   </div>
+   <svg class="bear float" viewBox="0 0 260 230" role="img" aria-label="抱着奶瓶的小熊">
+    <g fill="#fff"><circle cx="70" cy="205" r="26"/><circle cx="110" cy="196" r="34"/><circle cx="160" cy="198" r="32"/><circle cx="200" cy="208" r="24"/><rect x="50" y="205" width="170" height="24" rx="12"/></g>
+    <path class="tw" d="M30 40l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#ffd96b"/>
+    <path class="tw tw2" d="M228 70l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#9ed2ff"/>
+    <path class="tw tw2" d="M215 18c-4-6-12-2-9 4l9 9 9-9c3-6-5-10-9-4z" fill="#ff9fb8"/>
+    <ellipse cx="104" cy="196" rx="17" ry="11" fill="#e8b48a"/><ellipse cx="156" cy="196" rx="17" ry="11" fill="#e8b48a"/>
+    <ellipse cx="130" cy="160" rx="46" ry="40" fill="#bfeedd"/>
+    <circle cx="130" cy="164" r="4" fill="#fff"/><circle cx="130" cy="178" r="4" fill="#fff"/>
+    <circle cx="86" cy="52" r="19" fill="#e8b48a"/><circle cx="174" cy="52" r="19" fill="#e8b48a"/>
+    <circle cx="86" cy="52" r="10" fill="#ffb3c4"/><circle cx="174" cy="52" r="10" fill="#ffb3c4"/>
+    <circle cx="130" cy="92" r="54" fill="#efc19a"/>
+    <ellipse cx="130" cy="110" rx="22" ry="16" fill="#fbe5d0"/>
+    <ellipse cx="130" cy="102" rx="7" ry="5" fill="#4a3550"/>
+    <path d="M122 113q8 7 16 0" stroke="#4a3550" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="109" cy="88" r="6" fill="#4a3550"/><circle cx="151" cy="88" r="6" fill="#4a3550"/>
+    <circle cx="111" cy="86" r="2" fill="#fff"/><circle cx="153" cy="86" r="2" fill="#fff"/>
+    <circle cx="96" cy="108" r="9" fill="#ff9fb4" opacity=".7"/><circle cx="164" cy="108" r="9" fill="#ff9fb4" opacity=".7"/>
+    <g transform="rotate(-24 176 150)"><rect x="168" y="118" width="16" height="7" rx="3" fill="#ff8fab"/><rect x="164" y="125" width="24" height="38" rx="9" fill="#fff" stroke="#bfe3ff" stroke-width="2.5"/><path d="M165 142h22v12a8 8 0 01-8 8h-6a8 8 0 01-8-8z" fill="#cfeaff"/><ellipse cx="176" cy="115" rx="5" ry="6" fill="#ffd36e"/></g>
+    <ellipse cx="96" cy="150" rx="12" ry="16" fill="#efc19a" transform="rotate(25 96 150)"/>
+    <ellipse cx="164" cy="152" rx="12" ry="15" fill="#efc19a"/>
+   </svg>
+  </div>
+  <div class="timers" id="timers"></div>
+ </div>
+</header>
+
+<style>
+.band{padding:24px 0}
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.qb{border:0;border-radius:22px;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:17px;transition:transform .15s;font-family:"ZCOOL KuaiLe","Baloo 2",sans-serif}
+.qb:hover .ico{transform:rotate(-8deg) scale(1.08)}
+.qb .ico{width:48px;height:48px;transition:transform .2s}
+.qb:active{transform:scale(.94)}
+.c1{background:var(--p1)}.c2{background:var(--p2)}.c3{background:var(--p3)}.c4{background:var(--p4)}.c5{background:var(--p5)}
+@media(max-width:600px){.quick{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.status{font-size:13px;color:var(--mute);margin:10px 0 0;min-height:1em}
+</style>
+<section class="band"><div class="wrap">
+ <h2>记一笔</h2>
+ <div class="quick" id="quick"></div>
+ <p class="status" id="status"></p>
+</div></section>
+
+</div><div class="tab" id="t-guide" hidden>
+<style>
+.gd{background:var(--card);border-radius:28px;padding:18px;border:2px solid var(--line)}
+.gh{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.gh .mid{flex:1;text-align:center}
+.gh .wk{font-size:clamp(30px,7vw,44px);font-weight:800;line-height:1.05;color:var(--a)}
+.gh .st{font-family:"ZCOOL KuaiLe",sans-serif;font-size:19px}
+.gh .now{display:inline-block;margin-top:4px;font-size:13px;background:var(--p4);border-radius:999px;padding:2px 12px;border:0;min-height:28px}
+.gh .now[hidden]{display:none}
+.gcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.gc{border-radius:22px;padding:14px 16px}
+.gc h3{margin:0 0 8px;display:flex;align-items:center;gap:8px;font-family:"ZCOOL KuaiLe",sans-serif;font-weight:400;font-size:20px}
+.gc h3 .ico{width:36px;height:36px}
+.gc ul{margin:0;padding-left:1.1em}
+.gc li{margin:4px 0;font-size:15px;line-height:1.5}
+.gnote{font-size:13px;color:var(--mute);margin:12px 0 0;text-align:center}
+@media(max-width:760px){.gcols{grid-template-columns:1fr}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>成长指南</h2>
+ <div class="gd">
+  <div class="gh"><button class="rb" id="gPrev" aria-label="上一个阶段">‹</button><div class="mid"><div class="wk num" id="gWk"></div><div class="st" id="gSt"></div><button class="now" id="gNow" hidden>回到现在</button></div><button class="rb" id="gNext" aria-label="下一个阶段">›</button></div>
+  <div class="gcols" id="gCols"></div>
+  <p class="gnote">每个宝宝的发展速度都不一样，早一点或晚一点都很常见。有任何担心，请问儿科医生。内容参考美国儿科学会（AAP）、美国疾控中心（CDC）。</p>
+ </div>
+</div></section>
+
+</div><div class="tab" id="t-log" hidden>
+<style>
+.panel{background:var(--card);border-radius:28px;padding:18px;border:2px solid var(--line)}
+.dnav{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.dnav h2{margin:0;flex:1;text-align:center}
+.rb{width:44px;height:44px;border-radius:50%;border:0;background:var(--p1);font-size:22px;font-weight:800;color:var(--a)}
+.rb:disabled{opacity:.35}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.sm{border-radius:18px;padding:12px}
+.sm .v{font-size:24px;font-weight:800;line-height:1.1}
+.sm .k{font-size:13px;color:var(--mute)}
+@media(max-width:600px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tbar{margin:0 0 16px;padding:12px 12px 4px;border-radius:18px;background:var(--bg)}
+.lane{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:8px;height:26px}
+.lane span{font-size:13px;color:var(--mute)}
+.trk{position:relative;height:16px;border-radius:999px;background:color-mix(in srgb,var(--line) 70%,transparent)}
+.blk{position:absolute;top:0;bottom:0;border-radius:999px;background:var(--c);opacity:.75;min-width:4px}
+.dot{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid var(--card)}
+.nowl{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--a);border-radius:2px}
+.hrs{position:relative;height:18px;margin-left:52px;font-size:11px;color:var(--mute)}
+.hrs i{position:absolute;transform:translateX(-50%);font-style:normal}
+.tl{list-style:none;margin:0;padding:0}
+.tl li+li{border-top:2px dashed var(--line)}
+.tl button{width:100%;background:none;border:0;display:grid;grid-template-columns:60px 40px minmax(0,1fr);gap:10px;align-items:center;padding:10px 2px;text-align:left;min-height:60px}
+.tl .t{font-size:20px;font-weight:800;line-height:1.2;color:var(--c)}
+.tl .n{font-family:"ZCOOL KuaiLe",sans-serif;font-size:17px}
+.tl .d{color:var(--mute);font-size:14px}
+.empty{color:var(--mute);padding:14px 0;text-align:center;font-size:15px}
+.empty svg{width:90px;height:auto;display:block;margin:0 auto 6px}
+</style>
+<style>
+.lhd{background:var(--a);color:#fff;padding:14px 12px 16px;display:flex;align-items:center;gap:8px;border-radius:0 0 28px 28px}
+.lhd .rb{background:rgba(255,255,255,.22);color:#fff}
+.lhd .mid{flex:1;text-align:center}
+.lhd h2{margin:0;font-size:24px;color:#fff}
+.lhd small{display:block;font-size:13px;opacity:.9}
+.lhd .bd{text-align:center;font-size:12px;line-height:1.1;min-width:52px}
+.lhd .bd b{display:block;font-size:24px}
+.lsum{display:flex;gap:4px;justify-content:space-around;padding:10px 8px;margin:10px 12px 0;background:var(--card);border-radius:20px;border:2px solid var(--line)}
+.lsum div{display:flex;align-items:center;gap:4px;font-size:12px;line-height:1.25}
+.lsum .ico{width:32px;height:32px}
+.lbody{display:grid;grid-template-columns:46px minmax(0,1fr);gap:8px;margin:12px 12px 0}
+.hcol{position:relative;height:720px;border-radius:16px;background:var(--p1);overflow:hidden;position:sticky;top:8px}
+.hcol .h{position:absolute;left:0;right:0;height:30px;border-top:1px solid color-mix(in srgb,var(--a) 18%,transparent);font-size:11px;font-weight:800;color:var(--mute);padding:1px 0 0 4px}
+.hcol .sb{position:absolute;left:3px;width:7px;border-radius:4px;background:var(--b);opacity:.8}
+.hcol .mk{position:absolute;width:10px;height:10px;margin-top:-5px;border:1.5px solid var(--card)}
+.hcol .now{position:absolute;left:0;right:0;height:2px;background:var(--a)}
+.lst{background:var(--card);border-radius:22px;border:2px solid var(--line);padding:4px 12px;min-width:0}
+.lst .tl button{grid-template-columns:62px 42px minmax(0,1fr);padding:9px 0;min-height:62px}
+.lst .t{font-size:20px;text-align:right;color:var(--ink);font-weight:700}
+.lst .ago{display:block;font-size:11px;color:var(--a);font-weight:500;text-align:right;white-space:nowrap}
+.lst .n{font-size:18px}
+.lst .amt{color:var(--a);font-size:17px;font-weight:700;margin-left:6px}
+.diary{margin:12px 0 4px;padding:12px 0 6px;border-top:2px dashed var(--line)}
+.diary label{display:flex;gap:6px;align-items:center;font-family:"ZCOOL KuaiLe",sans-serif;font-size:18px}
+.diary textarea{width:100%;margin-top:8px;min-height:84px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:10px 12px;resize:vertical}
+#t-log{padding-bottom:120px}
+.qrow{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));width:min(520px,100%);display:flex;gap:4px;overflow-x:auto;padding:8px 10px 6px;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:3px solid var(--a);z-index:7;scroll-snap-type:x proximity}
+.qrow button{flex:none;width:68px;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;padding:2px 0;font-family:"ZCOOL KuaiLe",sans-serif;scroll-snap-align:start}
+.qrow .ib{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;transition:transform .15s}
+.qrow .ib .ico{width:40px;height:40px}
+.qrow button:active .ib{transform:scale(.88)}
+</style>
+<header class="lhd">
+ <button class="rb" id="prev" aria-label="前一天">‹</button>
+ <div class="mid"><small id="dayAge"></small><h2 id="dayT">今天</h2></div>
+ <div class="bd" id="dayN"></div>
+ <button class="rb" id="next" aria-label="后一天">›</button>
+</header>
+<div class="lsum" id="sum"></div>
+<div class="lbody">
+ <div class="hcol" id="hcol"></div>
+ <div class="lst"><ul class="tl" id="tl"></ul>
+  <div class="diary"><label for="diary"><svg class="ico" style="width:30px;height:30px" viewBox="0 0 48 48"><rect x="8" y="6" width="32" height="38" rx="6" fill="#ff9fb8"/><rect x="13" y="6" width="27" height="38" rx="5" fill="#ffe1ea"/><path d="M19 17h15M19 24h15M19 31h9" stroke="#e9557f" stroke-width="2.5" stroke-linecap="round"/></svg>育儿日记</label><textarea id="diary" placeholder="今天宝宝怎么样？写几句给未来的自己…"></textarea></div>
+ </div>
+</div>
+<div class="qrow" id="qrow"></div>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 6px;border-bottom:2px dashed var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:500}
+.ml{list-style:none;margin:0;padding:0}
+.ml li{padding:10px 0;border-bottom:2px dashed var(--line);cursor:pointer}
+.ml small{color:var(--mute);display:block}
+tr[data-edit]{cursor:pointer}
+.tip{font-size:14px;color:var(--mute);margin:20px 0 0;text-align:center}
+</style>
+</div><div class="tab" id="t-stats" hidden>
+<style>
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.sc{border-radius:20px;padding:12px 12px 8px}
+.sc h3,.ct{margin:0 0 8px;font-family:"ZCOOL KuaiLe",sans-serif;font-weight:400;font-size:18px}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:150px}
+.bc{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.bc b{font-size:11px;font-weight:700;white-space:nowrap}
+.bc i{display:block;width:70%;max-width:26px;border-radius:9px 9px 4px 4px;min-height:3px;transition:height .4s}
+.bc small{font-size:12px;color:var(--mute);margin-top:4px}
+.bc.td small{color:var(--a);font-weight:800}
+@media(max-width:760px){.stats{grid-template-columns:1fr}}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:12px}
+@media(max-width:600px){.charts{grid-template-columns:1fr}}
+.fig{position:relative;min-height:200px;border-radius:18px;background:var(--bg)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.ph{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:8px 8px 12px;text-align:left;display:flex;flex-direction:column;gap:6px;transform:rotate(-1deg);box-shadow:0 10px 20px -16px rgba(200,80,120,.5)}
+.ph:nth-child(even){transform:rotate(1.2deg)}
+.ph .im{aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--p3);display:grid;place-items:center}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .im svg{width:70%}
+.ph b{font-size:15px;padding:0 4px;line-height:1.35}
+.ph small{color:var(--mute);padding:0 4px;font-size:12px}
+.pv{display:block;max-width:160px;border-radius:14px;margin-top:8px}
+</style>
+<section class="band"><div class="wrap"><div class="panel">
+ <h2>最近 7 天</h2>
+ <div class="stats" id="stats"></div>
+</div></div></section>
+<section class="band"><div class="wrap"><div class="panel">
+ <h2>成长曲线</h2>
+ <div class="charts"><div><h3 class="ct">体重（kg）</h3><div class="fig" id="cW"><svg></svg></div></div><div><h3 class="ct">身高（cm）</h3><div class="fig" id="cH"><svg></svg></div></div></div>
+ <div id="growth"></div>
+</div></div></section>
+</div><div class="tab" id="t-album" hidden>
+<section class="band"><div class="wrap">
+ <h2>成长相册 · 里程碑</h2>
+ <div class="album" id="miles"></div>
+</div>
+<div class="wrap"><p class="tip">妈妈和爸爸用各自的电邮登录，两人手机上的数据会实时同步。</p></div>
+</section>
+
+</div></div>
+<style>
+.app{max-width:520px;margin:0 auto;min-height:100vh;background:var(--bg);padding-bottom:100px;position:relative}
+@media(min-width:560px){body{padding:24px 0}.app{border-radius:40px;box-shadow:0 30px 70px -30px rgba(160,50,100,.4);overflow:hidden;min-height:calc(100vh - 48px);border:2px solid var(--line)}}
+.tab[hidden]{display:none}
+.app .wrap{padding:0 16px}
+.app .timers{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.app .tm{display:flex;flex-direction:column;padding:12px 10px;border-radius:20px}
+.app .tm .k{flex-direction:column;align-items:flex-start;gap:4px;font-size:13px}
+.app .tm .k .ico{width:34px;height:34px}
+.app .tm .v{font-size:clamp(17px,5.2vw,23px);margin:4px 0 2px}
+.app .tm .s{font-size:11.5px;line-height:1.4;flex:1}
+.app .tm .go{grid-column:auto;min-height:40px;margin-top:8px;font-size:14px}
+.hd{grid-template-columns:minmax(0,1fr) 130px}
+.sum{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gcols,.stats,.charts{grid-template-columns:1fr}
+.album{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tab>.band:first-of-type,.tab>section:first-of-type{padding-top:20px}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(520px,100%);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:2px solid var(--line);padding:6px 8px calc(8px + env(safe-area-inset-bottom));z-index:8;border-radius:26px 26px 0 0}
+.nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;min-height:54px;border-radius:18px;color:var(--mute);font-family:"ZCOOL KuaiLe",sans-serif}
+.nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav [aria-current=page]{color:var(--a);background:var(--p1)}
+.fab{position:fixed;bottom:calc(86px + env(safe-area-inset-bottom));right:max(18px,calc(50% - 242px));width:62px;height:62px;border-radius:50%;border:0;background:var(--a);color:#fff;font-size:36px;line-height:1;box-shadow:0 12px 24px -8px var(--a);z-index:8;transition:transform .15s}
+.fab:active{transform:scale(.92)}
+.fab[hidden]{display:none}
+</style>
+<button class="fab" id="fab" aria-label="记一笔" hidden>+</button>
+<nav class="nav" id="nav">
+ <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z"/></svg>首页</button>
+ <button data-tab="log"><svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="3"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>记录</button>
+ <button data-tab="stats"><svg viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg>统计</button>
+ <button data-tab="guide"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14C17 4 14 4.5 12 6zM12 6v14"/></svg>指南</button>
+ <button data-tab="album"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="11" r="2"/><path d="M21 17l-5-5-8 8"/></svg>相册</button>
+</nav>
+<style>
+.ov{position:fixed;inset:0;background:rgba(40,20,50,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.ov.on{display:flex}
+.sheet{background:var(--card);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:28px 28px 0 0;padding:20px 18px 24px}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:28px}}
+.sheet h3{margin:0 0 14px;font-size:24px;display:flex;gap:10px;align-items:center;font-family:"ZCOOL KuaiLe",sans-serif;font-weight:400}
+.fl{display:block;margin-bottom:12px;font-size:14px;color:var(--mute)}
+.fl input,.fl select{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:10px 12px;min-height:46px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.seg button{border:2px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--a);color:#fff;border-color:var(--a)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 12px}
+.chips button{border:0;background:var(--p2);border-radius:999px;padding:6px 14px;min-height:40px;font-weight:700}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.acts{display:flex;gap:10px;margin-top:8px}
+.pri{flex:1;min-height:50px;border:0;border-radius:999px;background:var(--a);color:#fff;font-weight:800;font-size:18px}
+.del{min-height:50px;border-radius:999px;border:2px solid var(--line);background:none;padding:0 16px;color:#d23d5e}
+.toast{position:fixed;left:50%;bottom:calc(170px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10}
+.toast.on{opacity:1}
+</style>
+<style>
+.auth{position:fixed;inset:0;z-index:20;background:var(--field);display:flex;align-items:center;justify-content:center;padding:24px}
+.auth[hidden]{display:none}
+.auth form{width:min(380px,100%);background:var(--card);border-radius:30px;padding:24px 20px;text-align:center;box-shadow:0 20px 40px -24px rgba(160,50,100,.5)}
+.auth svg{width:120px;height:auto;display:block;margin:0 auto}
+.auth h1{font-size:30px;margin:4px 0 2px}
+.auth p{color:var(--mute);margin:0 0 16px;font-size:14px}
+.auth .fl{text-align:left}
+.auth .msg{min-height:22px;color:var(--a);font-size:14px;margin:8px 0 0}
+.auth .link{background:none;border:0;color:var(--c);text-decoration:underline;margin-top:10px;min-height:40px}
+</style>
+<div class="auth" id="auth" hidden><form id="authF">
+ <div id="authBear"></div>
+ <h1>宝宝成长记录</h1><p id="authSub">用你的电邮登录</p>
+ <label class="fl">电邮<input type="email" name="email" autocomplete="email" required></label>
+ <label class="fl">密码（至少 6 位）<input type="password" name="pw" autocomplete="current-password" minlength="6" required></label>
+ <button class="pri" style="width:100%" id="authGo">登录</button>
+ <button type="button" class="link" id="authMode">第一次使用？注册账号</button>
+ <p class="msg" id="authMsg"></p>
+</form></div>
+<div class="ov" id="ov"><form class="sheet" id="sheet"></form></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const K='#4a3550';
+const face=(x,y,g=8)=>`<circle cx="${x-g/2}" cy="${y}" r="1.9" fill="${K}"/><circle cx="${x+g/2}" cy="${y}" r="1.9" fill="${K}"/><path d="M${x-2.2} ${y+3}q2.2 2.2 4.4 0" stroke="${K}" stroke-width="1.5" fill="none" stroke-linecap="round"/><circle cx="${x-g/2-3}" cy="${y+3.2}" r="2" fill="#ff9fb4" opacity=".85"/><circle cx="${x+g/2+3}" cy="${y+3.2}" r="2" fill="#ff9fb4" opacity=".85"/>`;
+const sleepy=(x,y)=>`<path d="M${x-7} ${y}q2.5 2.4 5 0M${x+2} ${y}q2.5 2.4 5 0" stroke="${K}" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="${x-8}" cy="${y+4}" r="2" fill="#ff9fb4" opacity=".85"/><circle cx="${x+8}" cy="${y+4}" r="2" fill="#ff9fb4" opacity=".85"/>`;
+const I={
+ feed:`<rect x="19" y="3" width="10" height="6" rx="3" fill="#ffd36e"/><rect x="15" y="9" width="18" height="5" rx="2.5" fill="#ff8fab"/><rect x="13" y="14" width="22" height="31" rx="9" fill="#fff" stroke="#bfe3ff" stroke-width="2"/><path d="M14 29h20v7a8 8 0 01-8 8h-4a8 8 0 01-8-8z" fill="#cfeaff"/>${face(24,23)}`,
+ diaper:`<rect x="5" y="11" width="38" height="7" rx="3.5" fill="#a8dcff"/><path d="M5 17h38v3c0 12-9 21-19 21S5 32 5 20z" fill="#fff" stroke="#ffc4d3" stroke-width="2"/><circle cx="9" cy="14.5" r="3" fill="#ffd36e"/><circle cx="39" cy="14.5" r="3" fill="#ffd36e"/>${face(24,27)}`,
+ sleep:`<path d="M30 6a18 18 0 1 0 13 27A15 15 0 0 1 30 6z" fill="#ffe07a"/>${sleepy(20,27)}<text x="34" y="15" font-size="10" font-weight="800" fill="#9b8cff" font-family="sans-serif">z</text><text x="40" y="8" font-size="7" font-weight="800" fill="#9b8cff" font-family="sans-serif">z</text>`,
+ temp:`<rect x="18" y="3" width="12" height="30" rx="6" fill="#fff" stroke="#ffc4d3" stroke-width="2"/><rect x="22" y="12" width="4" height="20" rx="2" fill="#ff7b8f"/><circle cx="24" cy="36" r="9" fill="#ff7b8f"/><circle cx="21" cy="35" r="1.6" fill="#fff"/><circle cx="27" cy="35" r="1.6" fill="#fff"/><path d="M22 38.5q2 1.8 4 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/>`,
+ bath:`<circle cx="12" cy="20" r="4.5" fill="#fff" stroke="#cfeaff" stroke-width="1.5"/><circle cx="19" cy="15" r="3.2" fill="#fff" stroke="#cfeaff" stroke-width="1.5"/><circle cx="32" cy="17" r="6.5" fill="#ffd36e"/><path d="M37.5 17l5 1.2-5 2z" fill="#ff9b54"/><circle cx="33.5" cy="15.5" r="1.3" fill="${K}"/><path d="M5 23h38v4a13 13 0 01-13 13H18A13 13 0 015 27z" fill="#a8dcff"/>${face(24,30)}`,
+ med:`<g transform="rotate(-30 24 24)"><rect x="6" y="15" width="36" height="18" rx="9" fill="#fff" stroke="#ffc4d3" stroke-width="2"/><path d="M24 15h9a9 9 0 010 18h-9z" fill="#ff9fb4"/></g>${face(18,26,6)}`,
+ growth:`<rect x="5" y="14" width="38" height="21" rx="6" fill="#b8f0d0"/><path d="M11 14v6M17 14v4M23 14v6M29 14v4M35 14v6" stroke="#5fbf8f" stroke-width="2" stroke-linecap="round"/>${face(24,27)}`,
+ pee:`<path d="M24 4s13 13.5 13 23a13 13 0 01-26 0c0-9.5 13-23 13-23z" fill="#a8dcff"/><circle cx="18" cy="20" r="3" fill="#fff" opacity=".8"/>${face(24,29)}`,
+ poo:`<path d="M24 5c3 2 3 5 1 7 6 0 9 3 8 7 5 1 8 5 7 9 6 2 6 10-1 12H9c-7-2-7-10-1-12-1-4 2-8 7-9-1-4 2-7 8-7-1-3 0-6 1-7z" fill="#ffb3c8" stroke="#f08aa8" stroke-width="1.5"/>${face(24,30)}`,
+ wake:`<g stroke="#ffb347" stroke-width="3" stroke-linecap="round"><path d="M24 3v5M24 40v5M3 24h5M40 24h5M9 9l3.5 3.5M35.5 35.5L39 39M9 39l3.5-3.5M35.5 12.5L39 9"/></g><circle cx="24" cy="24" r="12" fill="#ffd36e"/>${face(24,23,7)}`,
+ mile:`<path d="M24 4l5.6 11.4 12.6 1.8-9.1 8.9 2.2 12.5L24 32.7 12.7 38.6l2.2-12.5-9.1-8.9 12.6-1.8z" fill="#ffe07a" stroke="#ffc94a" stroke-width="1.5" stroke-linejoin="round"/>${face(24,22,6)}`};
+const T={feed:['喂奶','c2'],diaper:['便便','c1'],sleep:['睡觉','c5'],temp:['体温','c1'],med:['药/疫苗','c5'],growth:['身高体重','c4'],mile:['里程碑','c3']};
+const F={
+ feed:[['kind','奶的种类','seg',['配方奶','其他']],['row',[['ml','喝了多少（ml）','num'],['left','剩下（ml，可不填）','num']]],['brand','奶粉牌子 / 段数','txt']],
+ diaper:[['color','便便颜色','sel',['—','黄色','绿色','棕色','黑色','白/灰色','有血丝']]],
+ sleep:[['end','醒来时间（还在睡就留空）','dt']],
+ temp:[['c','体温（°C）','num','0.1']],
+ med:[['kind','类别','seg',['维他命D','药物','疫苗','其他']],['name','名称 / 剂量','txt']],
+ growth:[['row',[['kg','体重（kg）','num','0.01'],['cm','身高（cm）','num','0.1'],['head','头围（cm）','num','0.1']]]],
+ mile:[['text','发生了什么','txt'],['photo','照片（可不填）','img']]};
+I.diaper=I.poo;
+const RARE=new Set(['growth','mile']);
+const BEAR=`<svg viewBox="0 0 120 80" aria-hidden="true"><circle cx="38" cy="22" r="11" fill="#e8b48a"/><circle cx="82" cy="22" r="11" fill="#e8b48a"/><circle cx="38" cy="22" r="5" fill="#ffb3c4"/><circle cx="82" cy="22" r="5" fill="#ffb3c4"/><ellipse cx="60" cy="48" rx="34" ry="30" fill="#efc19a"/><ellipse cx="60" cy="58" rx="13" ry="10" fill="#fbe5d0"/><ellipse cx="60" cy="54" rx="4.5" ry="3.2" fill="${K}"/><path d="M44 44q4 4 8 0M68 44q4 4 8 0" stroke="${K}" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="42" cy="52" r="4" fill="#ff9fb4" opacity=".7"/><circle cx="78" cy="52" r="4" fill="#ff9fb4" opacity=".7"/><text x="92" y="20" font-size="12" font-weight="800" fill="#9b8cff" font-family="sans-serif">z</text><text x="102" y="10" font-size="8" font-weight="800" fill="#9b8cff" font-family="sans-serif">z</text></svg>`;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ico=t=>`<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${I[t]}</svg>`;
+const p2=n=>String(n).padStart(2,'0');
+const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
+const dtv=t=>dk(t)+'T'+hm(t);
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const DAY=864e5;
+const dur=ms=>{const m=Math.max(0,Math.round(ms/6e4));return m<60?m+'分钟':Math.floor(m/60)+'小时'+(m%60?m%60+'分':'')};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const empty=m=>`<div class="empty">${BEAR}${m}</div>`;
+
+let photos={},days={},records=[],profile={},db=null,local=false,readOnly=false,view=dk(Date.now());
+const LS='babylog-v1';
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
+const status=m=>{$('status').textContent=m};
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({days,records,profile}))}catch(e){}try{localStorage.setItem(LS+'-ph',JSON.stringify(photos))}catch(e){toast('这台设备空间不够存照片')}}
+const q={};
+function put(path,body){
+ if(local){lsSave();return}
+ if(!db||readOnly){toast('暂时无法保存');return}
+ q[path]=(q[path]||Promise.resolve()).then(()=>db.doc(path).set(body)).catch(e=>{
+  if(e&&e.code==='invalid_argument'){readOnly=true;status('你只有查看权限，无法记录')}else toast('保存失败，请再试一次')});
+}
+
+const all=()=>Object.values(days).flatMap(d=>d.entries).concat(records).filter(e=>T[e.type]);
+const last=type=>all().filter(e=>e.type===type&&e.t<=Date.now()).sort((a,b)=>b.t-a.t)[0];
+function detail(e){
+ const x=[];
+ if(e.type==='feed'){if(e.kind&&e.kind!=='配方奶')x.push(e.kind);if(e.ml)x.push(e.ml+'ml');if(e.left)x.push('剩'+e.left+'ml');if(e.brand)x.push(e.brand)}
+ else if(e.type==='diaper'){if(e.kind==='尿')x.push('尿尿');if(e.color&&e.color!=='—')x.push(e.color)}
+ else if(e.type==='sleep'){x.push(e.end?hm(e.t)+'–'+hm(e.end)+' · '+dur(e.end-e.t):'还在睡')}
+ else if(e.type==='temp'){if(e.c)x.push(e.c+'°C'+(+e.c>=38?' · 发烧，请留意':''))}
+ else if(e.type==='bath'){if(e.min)x.push(e.min+'分钟')}
+ else if(e.type==='med'){x.push(e.kind);if(e.name)x.push(e.name)}
+ else if(e.type==='growth'){if(e.kg)x.push(e.kg+'kg');if(e.cm)x.push(e.cm+'cm');if(e.head)x.push('头围'+e.head+'cm')}
+ else if(e.type==='mile'){x.push(e.text)}
+ if(e.note)x.push(e.note);
+ return x.filter(Boolean).join(' · ');
+}
+const drank=e=>Math.max(0,(+e.ml||0)-(+e.left||0));
+
+function renderAge(){
+ $('title').textContent=profile.name?profile.name+' 的小本本':'宝宝成长记录';
+ const now=new Date();now.setHours(0,0,0,0);let h='先点下面的按钮，填写预产期或出生日期';
+ if(profile.birth){
+  const b=parseD(profile.birth),n=Math.round((now-b)/DAY)+1;
+  let mo=(now.getFullYear()-b.getFullYear())*12+now.getMonth()-b.getMonth();if(now.getDate()<b.getDate())mo--;
+  const a=new Date(b);a.setMonth(b.getMonth()+mo);const rd=Math.round((now-a)/DAY);
+  const yr=Math.floor(mo/12),age=yr?`${yr}岁${mo%12}个月${rd}天`:`${mo}个月${rd}天`;
+  const marks=[[30,'满月'],[100,'百日'],[365,'周岁']].find(m=>m[0]>=n);
+  h=n<1?'出生日期在未来，请检查设置':`出生第 <b class="num">${n}</b> 天 · <b>${age}</b> · ${Math.floor((n-1)/7)}周${(n-1)%7}天`+(marks?(marks[0]===n?` · 今天${marks[1]}！`:` · 距${marks[1]}还有 ${marks[0]-n} 天`):'');
+ }else if(profile.due){
+  const left=Math.round((parseD(profile.due)-now)/DAY),g=280-left;
+  h=left>=0?`孕 <b>${Math.floor(g/7)}周${g%7}天</b> · 距见面还有 <b class="num">${left}</b> 天`:`已过预产期 ${-left} 天 · 宝宝出生后记得填写出生日期`;
+ }
+ $('age').innerHTML=h;
+}
+function renderTimers(){
+ const now=Date.now(),f=last('feed'),d=last('diaper'),s=last('sleep'),on=s&&!s.end;
+ const card=(t,k,v,sub,btn)=>`<div class="tm"><div><div class="k cute">${ico(t)}${k}</div><div class="v num">${v}</div><div class="s">${sub}</div></div>${btn||''}</div>`;
+ $('timers').innerHTML=
+  card('feed','距上次喂奶',f?dur(now-f.t):'—',f?esc(hm(f.t)+' · '+detail(f)):'还没有记录')+
+  card('diaper','距上次便便',d?dur(now-d.t):'—',d?esc(hm(d.t)+' · '+detail(d)):'还没有记录')+
+  (on?card('sleep','正在睡觉',dur(now-s.t),esc(hm(s.t)+' 入睡'),`<button class="go" data-wake="${esc(s.id)}">醒了</button>`)
+     :card('sleep','睡眠',s?'醒着':'—',s?esc('上次 '+detail(s)):'还没有记录',`<button class="go" data-sleep="1">开始睡觉</button>`));
+}
+function dayRows(ds,de){
+ const r=[];
+ all().forEach(e=>{
+  if(e.t>=ds&&e.t<de&&!RARE.has(e.type))r.push({e,t:e.t,k:e.type});
+  if(e.type==='sleep'&&e.end&&e.end>=ds&&e.end<de)r.push({e,t:e.end,k:'wake'});
+ });
+ return r.sort((a,b)=>a.t-b.t);
+}
+function rowName(x){const e=x.e;
+ if(x.k==='wake')return ['wake','起床',dur(e.end-e.t)];
+ if(x.k==='feed')return ['feed',e.kind&&e.kind!=='配方奶'?e.kind:'配方奶',e.ml?drank(e)+'ml':''];
+ if(x.k==='diaper')return [e.kind==='尿'?'pee':'poo',e.kind==='尿'?'尿尿':e.kind==='便'?'便便':'尿尿+便便',e.color&&e.color!=='—'?e.color:''];
+ if(x.k==='sleep')return ['sleep','睡觉',e.end?'':'睡着中'];
+ return [x.k,T[x.k][0],detail(e)];
+}
+function renderDay(){
+ const today=dk(Date.now()),y=dk(Date.now()-DAY),d=parseD(view),now=Date.now();
+ $('dayT').textContent=(view===today?'今天 ':view===y?'昨天 ':'')+(d.getMonth()+1)+'月'+d.getDate()+'日 周'+'日一二三四五六'[d.getDay()];
+ $('dayAge').textContent=d.getFullYear()+'年';
+ const n=profile.birth?Math.round((d-parseD(profile.birth))/DAY)+1:null;
+ $('dayN').innerHTML=n&&n>0?`出生后<b class="num">${n}</b>天`:'';
+ $('next').disabled=view>=today;
+ const ds=d.getTime(),de=ds+DAY,rows=dayRows(ds,de);
+ const feeds=rows.filter(x=>x.k==='feed'),dp=rows.filter(x=>x.k==='diaper');
+ const ml=feeds.reduce((s,x)=>s+drank(x.e),0);
+ const sl=all().filter(e=>e.type==='sleep').reduce((s,e)=>s+Math.max(0,Math.min(e.end||now,de)-Math.max(e.t,ds)),0);
+ const it=(i,a,b)=>`<div>${ico(i)}<span class="num">${a}${b?'<br>'+b:''}</span></div>`;
+ $('sum').innerHTML=it('feed',feeds.length+'次',ml+'ml')+it('sleep',sl?dur(sl):'0分钟','')+it('poo',dp.filter(x=>x.e.kind!=='尿').length+'次','');
+ // hour column
+ const P=t=>((Math.min(Math.max(t,ds),de)-ds)/DAY*720).toFixed(1);
+ let h='';for(let i=0;i<24;i++)h+=`<div class="h" style="top:${i*30}px">${i}</div>`;
+ all().filter(e=>e.type==='sleep'&&e.t<de&&(e.end||now)>ds).forEach(e=>{h+=`<i class="sb" style="top:${P(e.t)}px;height:${Math.max(3,P(e.end||now)-P(e.t))}px"></i>`});
+ rows.forEach(x=>{if(x.k==='feed')h+=`<i class="mk" style="top:${P(x.t)}px;left:30px;border-radius:50%;background:#ffc94a"></i>`;
+  else if(x.k==='diaper')h+=`<i class="mk" style="top:${P(x.t)}px;left:18px;border-radius:3px;background:${x.e.kind==='尿'?'#7fc8f5':'#f08aa8'}"></i>`});
+ if(view===today)h+=`<i class="now" style="top:${P(now)}px"></i>`;
+ $('hcol').innerHTML=h;
+ // list
+ const lastOf={};if(view===today)rows.forEach(x=>{const g=x.k==='wake'?'sleep':x.k;lastOf[g]=x});
+ let ph=-1;
+ $('tl').innerHTML=rows.length?rows.map(x=>{const [ic,nm,amt]=rowName(x),hr=new Date(x.t).getHours(),tm=hr===ph?':'+p2(new Date(x.t).getMinutes()):hm(x.t);ph=hr;
+  const g=x.k==='wake'?'sleep':x.k,ago=lastOf[g]===x?`<span class="ago">${now-x.t<6e4?'刚刚':dur(now-x.t)+'前'}</span>`:'';
+  return `<li><button data-edit="${esc(x.e.id)}"><span><span class="t num">${tm}</span>${ago}</span>${ico(ic)}<span><span class="n">${nm}</span>${amt?`<span class="amt num">${esc(amt)}</span>`:''}${x.e.note&&x.k!=='wake'?`<br><span class="d">${esc(x.e.note)}</span>`:''}</span></button></li>`}).join('')
+  :`<li>${empty('这一天还没有记录，点下面的按钮记一笔吧')}</li>`;
+ const ta=$('diary');if(document.activeElement!==ta)ta.value=(days[view]&&days[view].diary)||'';
+}
+function renderStats(){
+ const t0=parseD(dk(Date.now())).getTime(),ks=[...Array(7)].map((_,i)=>t0-(6-i)*DAY+3600e3).map(t=>parseD(dk(t)));
+ const rows=ks.map(d=>{const ds=d.getTime(),de=ds+DAY,k=dk(ds),es=all().filter(e=>dk(e.t)===k);
+  return{d,ml:es.filter(e=>e.type==='feed').reduce((s,e)=>s+drank(e),0),
+   sl:all().filter(e=>e.type==='sleep').reduce((s,e)=>s+Math.max(0,Math.min(e.end||Date.now(),de)-Math.max(e.t,ds)),0)/36e5,
+   dp:es.filter(e=>e.type==='diaper').length}});
+ const today=dk(Date.now());
+ const chart=(h,c,key,fmt,col)=>{const mx=Math.max(1,...rows.map(r=>r[key]));
+  return `<div class="sc ${c}"><h3>${h}</h3><div class="bars">${rows.map(r=>`<div class="bc${dk(r.d.getTime())===today?' td':''}"><b class="num">${r[key]?fmt(r[key]):''}</b><i style="height:${(r[key]/mx*80).toFixed(1)}%;background:${col}"></i><small>${dk(r.d.getTime())===today?'今':'日一二三四五六'[r.d.getDay()]}</small></div>`).join('')}</div></div>`};
+ $('stats').innerHTML=chart('每天喝奶（ml）','c2','ml',v=>v,'var(--b)')+chart('每天睡眠（小时）','c5','sl',v=>v.toFixed(1),'var(--c)')+chart('每天便便（次）','c1','dp',v=>v,'var(--a)');
+}
+function drawChart(id,key,col){
+ const box=$(id),s=box.querySelector('svg'),W=s.clientWidth,H=s.clientHeight;
+ const pts=records.filter(e=>e.type==='growth'&&+e[key]>0).map(e=>[e.t,+e[key]]).sort((a,b)=>a[0]-b[0]);
+ if(pts.length<2){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="14" fill="currentColor" opacity=".55">记录两次以上就能看到曲线</text>`;return}
+ const L=40,R=16,T=18,B=26,x0=pts[0][0],x1=pts[pts.length-1][0];
+ let y0=Math.min(...pts.map(p=>p[1])),y1=Math.max(...pts.map(p=>p[1]));const pd=(y1-y0)*.15||1;y0-=pd;y1+=pd;
+ const X=t=>L+(t-x0)/(x1-x0||1)*(W-L-R),Y=v=>T+(1-(v-y0)/(y1-y0))*(H-T-B);
+ const grid=[0,.5,1].map(f=>{const v=y0+(y1-y0)*f;return `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".55">${v.toFixed(1)}</text>`}).join('');
+ const d=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
+ const area=d+` L${X(x1)} ${H-B} L${X(x0)} ${H-B}Z`,lp=pts[pts.length-1];
+ s.innerHTML=grid+`<path d="${area}" fill="${col}" opacity=".15"/><path d="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`+
+  pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4.5" fill="${col}" stroke="#fff" stroke-width="2"/>`).join('')+
+  `<text x="${X(lp[0])}" y="${Y(lp[1])-10}" text-anchor="end" font-size="13" font-weight="800" fill="${col}">${lp[1]}</text>`+
+  `<text x="${L}" y="${H-7}" font-size="11" fill="currentColor" opacity=".55">${dk(x0).slice(5)}</text><text x="${W-R}" y="${H-7}" text-anchor="end" font-size="11" fill="currentColor" opacity=".55">${dk(x1).slice(5)}</text>`;
+}
+const drawCharts=()=>{drawChart('cW','kg','var(--a)');drawChart('cH','cm','var(--b)')};
+const ro=new ResizeObserver(drawCharts);ro.observe($('cW'));ro.observe($('cH'));
+function ageAt(t){if(!profile.birth)return '';const n=Math.round((parseD(dk(t))-parseD(profile.birth))/DAY)+1;return n>0?` · 出生第${n}天`:''}
+function renderRare(){
+ const g=records.filter(e=>e.type==='growth').sort((a,b)=>b.t-a.t);
+ $('growth').innerHTML=g.length?`<table><thead><tr><th>日期</th><th>体重 kg</th><th>身高 cm</th><th>头围 cm</th></tr></thead><tbody>${g.map(e=>`<tr data-edit="${esc(e.id)}"><td class="num">${dk(e.t)}</td><td class="num">${esc(e.kg||'—')}</td><td class="num">${esc(e.cm||'—')}</td><td class="num">${esc(e.head||'—')}</td></tr>`).join('')}</tbody></table>`:empty('每次复诊或称体重后，点「身高体重」记一笔');
+ drawCharts();
+ const m=records.filter(e=>e.type==='mile').sort((a,b)=>b.t-a.t);
+ $('miles').innerHTML=m.length?m.map(e=>`<button class="ph" data-edit="${esc(e.id)}"><div class="im">${photos[e.photo]?`<img src="${photos[e.photo]}" alt="">`:BEAR}</div><b>${esc(e.text)}</b><small class="num">${dk(e.t)}${ageAt(e.t)}</small></button>`).join(''):`<div class="panel" style="grid-column:1/-1">${empty('第一次笑、翻身、长牙……点「里程碑」记下来，还可以加照片')}</div>`;
+}
+const S=[
+ {t:'孕期准备',from:-999,to:0,
+  learn:['学会冲配方奶：先放水、再按罐上的比例放奶粉，摇匀，滴在手腕内侧试温度','准备好：奶瓶和奶嘴、配方奶粉（问医生选哪种）、消毒锅、汽车安全座椅','婴儿床：硬床垫、贴合的床单，床上什么都不放','趁现在和宝宝爸爸商量好夜里谁冲奶、谁换尿布'],
+  avoid:['不要买防撞床围、婴儿枕头、厚被子，它们会增加窒息风险','不要买学步车','二手安全座椅要确认没出过车祸、没过期'],
+  eat:['宝宝出生后头6个月只喝配方奶就够了，不需要喝水','奶粉选好后不要随便频繁换牌子','提前问清楚医院的疫苗时间表']},
+ {t:'新生儿 · 0–1个月',from:0,to:30,
+  learn:['看人脸、听你的声音，多抱、多跟他说话唱歌','清醒并且有人看着时，每天几次短时间趴着（tummy time），从一两分钟开始','慢慢建立白天亮、晚上暗的作息'],
+  avoid:['每次睡觉都让宝宝平躺，睡在自己的婴儿床里，不要趴睡或侧睡','床上不放枕头、被子、毛绒玩具','绝对不要用力摇晃宝宝','3个月以下体温38°C或以上，要马上看医生'],
+  eat:['只喝配方奶，宝宝饿了就喂，新生儿大约每2–3小时一次','严格照罐上的比例冲泡，不要多放或少放奶粉','喝了一半超过1小时的奶要倒掉，不要留到下一餐','不要给水、果汁、蜂蜜或米糊']},
+ {t:'1–2个月',from:30,to:60,
+  learn:['会对你笑、发出咕咕声，你说话时他会安静下来听','趴着时会抬一下头','眼睛会跟着移动的人或东西转'],
+  avoid:['18个月前不要给宝宝看手机、电视（视频通话除外）','睡觉依然平躺、床上空空的','不要用枕头撑着奶瓶让宝宝自己喝'],
+  eat:['还是只喝配方奶，奶量会慢慢增加','不要在奶瓶里加米糊或其他食物','每天记录喂奶量，复诊时给医生看']},
+ {t:'2–4个月',from:60,to:120,
+  learn:['趴着时会用手臂把上半身撑起来','手会抓东西、放进嘴里，可以给安全的摇铃','咿咿呀呀，你学他的声音和他"聊天"','会主动笑着引起你注意'],
+  avoid:['不要把宝宝单独放在床或沙发上，他随时可能学会翻身掉下来','不要用学步车','小东西、塑料袋放在宝宝拿不到的地方'],
+  eat:['还是只喝配方奶，不需要水和辅食','宝宝吃饱会转头、推开奶瓶，不要逼他喝完']},
+ {t:'4–6个月',from:120,to:180,
+  learn:['翻身，扶着能坐','伸手抓想要的玩具，两手玩东西','认出熟悉的人，对陌生人可能会怕'],
+  avoid:['不要太早开始辅食，一般等到6个月左右','换尿布时一只手要一直扶着宝宝','家里开始检查插座、尖角，为他会爬做准备'],
+  eat:['留意准备好吃辅食的信号：头稳、扶着能坐直、看你吃饭会张嘴、不再用舌头把食物顶出来','开始前先问儿科医生','可以先买好小软勺、碗和围兜']},
+ {t:'6–7个月 · 开始辅食',from:180,to:210,
+  learn:['坐稳，会把东西从一只手换到另一只手','用勺子吃东西，刚开始吐出来很正常','跟你一来一回地发声'],
+  avoid:['1岁前不能吃蜂蜜（有肉毒杆菌风险）','不加盐、糖、酱油','整颗坚果、整粒葡萄、硬的生萝卜等容易噎到的不要给','1岁前不用鲜牛奶代替配方奶，不喝果汁'],
+  eat:['先从含铁的食物开始：加铁婴儿米粉（用配方奶调稀）、鸡肉泥、牛肉泥','蔬果泥：南瓜、红萝卜、番薯蒸软打成泥；苹果、梨蒸软打泥；香蕉直接压泥','一次只加一种新食物，隔几天再试下一种，观察有没有红疹、呕吐','从1–2小勺开始，奶还是主要营养','鸡蛋、花生（稀释的花生酱）可以早点少量尝试；宝宝有严重湿疹或过敏，先问医生','可以用小杯子喝少量白开水']},
+ {t:'7–9个月',from:210,to:270,
+  learn:['爬、自己坐起来','用整只手把小东西扒过来、抓手指食物','玩躲猫猫，找你藏起来的玩具','听得懂"不"'],
+  avoid:['吃东西时一定坐好、有大人看着，不要边玩边吃','楼梯装门，药物和清洁剂锁好','1岁前依然不能吃蜂蜜、不加盐和糖'],
+  eat:['慢慢从泥变成碎末、再变成软块','手指食物：蒸软的红萝卜条、西兰花、香蕉条、软豆腐、煮软的意粉','一天2–3餐辅食，再加配方奶','加入鱼、蛋黄、肉末，补充铁和蛋白质']},
+ {t:'9–12个月',from:270,to:365,
+  learn:['扶着家具站起来、扶着走','拍手、挥手说拜拜、用手指指想要的东西','开始叫"爸爸""妈妈"'],
+  avoid:['家具固定在墙上，防止爬上去翻倒','浴缸里一秒都不能离开宝宝','鲜奶和蜂蜜继续等到1岁后'],
+  eat:['一天3餐加1–2次点心','家常饭菜切小块、煮软，少盐少调味','练习自己用手吃、用杯子喝水','奶量会随着辅食增加慢慢减少']},
+ {t:'1岁–1岁半',from:365,to:548,
+  learn:['自己走路','说几个简单的词，听懂简单指令','模仿大人做家务，每天读绘本'],
+  avoid:['18个月前不看屏幕（视频通话除外）','整颗葡萄要切四瓣，不给整颗坚果、爆米花、果冻','不要用食物当奖励或安抚'],
+  eat:['可以开始喝全脂鲜奶，问医生每天喝多少合适','和家人一起吃饭，清淡少盐少糖','慢慢戒奶瓶，改用杯子']},
+ {t:'1岁半–2岁',from:548,to:730,
+  learn:['跑、踢球、爬楼梯（扶着）','说两个字的短句，指认身体部位','自己用勺子吃饭'],
+  avoid:['如果要看屏幕，选优质的内容并陪着一起看，时间要短','不要强迫吃完一碗，让他自己决定吃多少'],
+  eat:['和大人吃一样的食物，只是更清淡、切得小','每天有蔬菜、水果、蛋白质和主食','少喝甜饮料，口渴喝白开水']},
+ {t:'2岁以上',from:730,to:99999,
+  learn:['说完整的句子、问很多"为什么"','和其他小朋友一起玩，学会轮流','多到户外跑跳'],
+  avoid:['屏幕时间每天最多1小时，睡前1小时不看','不要和别的孩子比较发展快慢'],
+  eat:['三餐规律加健康点心','让孩子参与洗菜、摆碗，提高吃饭兴趣']}];
+let gi=null;
+function ageDays(){if(profile.birth){const n=new Date();n.setHours(0,0,0,0);return Math.round((n-parseD(profile.birth))/DAY)}return null}
+function curStage(){const d=ageDays();if(d===null||d<0)return 0;return S.findIndex(s=>d>=s.from&&d<s.to)}
+function renderGuide(){
+ const c=curStage(),i=gi===null?c:gi,s=S[i],d=ageDays();
+ let wk;
+ if(i!==c)wk=s.t.split(' · ')[0];
+ else if(d!==null&&d>=0)wk=d<730?`第 ${Math.floor(d/7)+1} 周`:`${Math.floor(d/365)} 岁多`;
+ else if(profile.due){const n=new Date();n.setHours(0,0,0,0);const g=280-Math.round((parseD(profile.due)-n)/DAY);wk=`孕 ${Math.floor(g/7)} 周`}
+ else wk='等待宝宝';
+ $('gWk').textContent=wk;$('gSt').textContent=i===c?s.t+'（现在）':(s.t.split(' · ')[1]||'看看这个阶段');
+ $('gNow').hidden=i===c;$('gPrev').disabled=i===0;$('gNext').disabled=i===S.length-1;
+ const col=(t,h,c2,arr)=>`<div class="gc ${c2}"><h3>${ico(t)}${h}</h3><ul>${arr.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+ $('gCols').innerHTML=col('mile',i===0?'现在可以准备':'现在在学什么','c4',s.learn)+col('temp','最好不要做','c1',s.avoid)+col('feed',i<5?'喝奶小提醒':'辅食怎么准备','c3',s.eat);
+}
+$('gPrev').onclick=()=>{gi=Math.max(0,(gi===null?curStage():gi)-1);renderGuide()};
+$('gNext').onclick=()=>{gi=Math.min(S.length-1,(gi===null?curStage():gi)+1);renderGuide()};
+$('gNow').onclick=()=>{gi=null;renderGuide()};
+function render(){renderAge();renderTimers();renderDay();renderRare();renderGuide();renderStats()}
+
+function field(f,e){
+ const [k,l,kind,opt]=f;
+ if(k==='row')return `<div class="row">${l.map(x=>field(x,e)).join('')}</div>`;
+ const v=e[k]??'';
+ if(kind==='seg'){const cur=v||opt[0];return `<div class="fl">${l}<div class="seg" data-k="${k}">${opt.map(o=>`<button type="button" aria-pressed="${o===cur}">${o}</button>`).join('')}</div></div>`}
+ if(kind==='sel')return `<label class="fl">${l}<select name="${k}">${opt.map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('')}</select></label>`;
+ if(kind==='img')return `<label class="fl">${l}<input type="file" accept="image/*" name="${k}">${e.photo&&photos[e.photo]?`<img class="pv" src="${photos[e.photo]}" alt="">`:''}</label>`;
+ if(kind==='dt')return `<label class="fl">${l}<input type="datetime-local" name="${k}" value="${v?dtv(v):''}"></label>`;
+ if(kind==='num')return `<label class="fl">${l}<input type="number" inputmode="decimal" min="0" step="${opt||1}" name="${k}" value="${esc(v)}"></label>`;
+ return `<label class="fl">${l}<input type="text" name="${k}" value="${esc(v)}"></label>`;
+}
+let editing=null;
+function open(e){
+ editing=e;const s=$('sheet'),isNew=!all().some(x=>x.id===e.id);
+ if(e.type==='feed'&&isNew){const p=last('feed');if(p){e.ml=e.ml||p.ml;e.brand=e.brand||p.brand}}
+ s.innerHTML=`<h3>${ico(e.type)}${T[e.type][0]}</h3>
+ <label class="fl">时间<input type="datetime-local" name="t" value="${dtv(e.t)}" required></label>
+ ${F[e.type].map(f=>field(f,e)).join('')}
+ ${e.type==='feed'?'<div class="chips">'+[60,90,120,150,180].map(n=>`<button type="button" data-ml="${n}">${n} ml</button>`).join('')+'</div>':''}
+ <label class="fl">备注<input type="text" name="note" value="${esc(e.note||'')}" placeholder="可不填"></label>
+ <div class="acts">${isNew?'':'<button type="button" class="del" id="delB">删除</button>'}<button type="button" class="ghost" id="canB">取消</button><button class="pri">保存</button></div>`;
+ $('ov').classList.add('on');
+}
+const close=()=>{$('ov').classList.remove('on');editing=null};
+function store(e){
+ if(RARE.has(e.type)){records=records.filter(x=>x.id!==e.id).concat(e);put('meta/records',{list:records})}
+ else{
+  for(const k in days){const i=days[k].entries.findIndex(x=>x.id===e.id);if(i>=0&&k!==dk(e.t)){days[k].entries.splice(i,1);put('days/'+k,dayBody(k))}}
+  const k=dk(e.t),day=days[k]||(days[k]={d:k,entries:[]}),i=day.entries.findIndex(x=>x.id===e.id);
+  if(i>=0)day.entries[i]=e;else day.entries.push(e);
+  day.entries.sort((a,b)=>a.t-b.t);put('days/'+k,dayBody(k));
+ }
+ render();
+}
+async function shrink(file){
+ const u=URL.createObjectURL(file),img=new Image();img.src=u;await img.decode();
+ const k=Math.min(1,900/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+ c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
+ let q=.8,d=c.toDataURL('image/jpeg',q);while(d.length>200000&&q>.3){q-=.12;d=c.toDataURL('image/jpeg',q)}return d;
+}
+const dayBody=k=>({d:k,entries:days[k].entries,diary:days[k].diary||''});
+function remove(id){
+ const r=records.find(x=>x.id===id);if(r&&r.photo){delete photos[r.photo];if(local)lsSave();else if(db)db.doc('photos/'+r.photo).delete().catch(()=>{})}
+ if(records.some(x=>x.id===id)){records=records.filter(x=>x.id!==id);put('meta/records',{list:records})}
+ for(const k in days){const i=days[k].entries.findIndex(x=>x.id===id);if(i>=0){days[k].entries.splice(i,1);put('days/'+k,dayBody(k))}}
+ render();
+}
+$('sheet').addEventListener('click',ev=>{
+ const b=ev.target.closest('.seg button');
+ if(b){b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+ const c=ev.target.closest('[data-ml]');
+ if(c){const i=$('sheet').querySelector('[name=ml]');if(i)i.value=c.dataset.ml;return}
+ if(ev.target.id==='canB')close();
+ if(ev.target.id==='delB'&&editing){const id=editing.id;close();remove(id);toast('已删除')}
+});
+$('sheet').addEventListener('submit',async ev=>{
+ ev.preventDefault();if(!editing||editing.type==='set'||editing.type==='pick')return;
+ const s=$('sheet'),e={id:editing.id,type:editing.type};
+ s.querySelectorAll('input,select').forEach(i=>{if(!i.name||i.value===''||i.type==='file')return;e[i.name]=i.type==='datetime-local'?new Date(i.value).getTime():i.value});
+ s.querySelectorAll('.seg').forEach(g=>{e[g.dataset.k]=g.querySelector('[aria-pressed=true]').textContent});
+ if(!e.t||isNaN(e.t)){toast('请填写时间');return}
+ if(e.type==='diaper'&&!e.kind)e.kind='便';
+ if(e.type==='sleep'&&e.end&&e.end<=e.t){toast('醒来时间要晚于入睡时间');return}
+ if(e.type==='mile'&&!e.text){toast('写一下发生了什么');return}
+ const fi=s.querySelector('input[type=file]'),file=fi&&fi.files[0];
+ if(editing.photo)e.photo=editing.photo;
+ close();
+ if(file){toast('照片处理中…');try{const d=await shrink(file);photos[e.id]=d;e.photo=e.id;put('photos/'+e.id,{d})}catch(err){toast('这张照片读不了，换一张试试')}}
+ store(e);view=dk(e.t);render();toast('已保存');
+});
+$('ov').addEventListener('click',ev=>{if(ev.target.id==='ov')close()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape')close()});
+
+$('quick').innerHTML=Object.keys(T).map(t=>`<button class="qb ${T[t][1]}" data-new="${t}">${ico(t)}${T[t][0]}</button>`).join('');
+document.body.addEventListener('click',ev=>{
+ const n=ev.target.closest('[data-new]'),ed=ev.target.closest('[data-edit]'),w=ev.target.closest('[data-wake]'),sl=ev.target.closest('[data-sleep]');
+ if(n)open({id:uid(),type:n.dataset.new,t:Date.now()});
+ else if(ed){const e=all().find(x=>x.id===ed.dataset.edit);if(e)open({...e})}
+ else if(w){const e=all().find(x=>x.id===w.dataset.wake);if(e){store({...e,end:Date.now()});toast('已记录醒来，睡了'+dur(Date.now()-e.t))}}
+ else if(sl){store({id:uid(),type:'sleep',t:Date.now()});toast('开始计时，晚安')}
+});
+async function shift(n){
+ view=dk(parseD(view).getTime()+n*DAY+3600e3);
+ if(db&&!days[view])try{const s=await db.doc('days/'+view).get();if(s.exists){const v=s.data();days[view]={d:view,entries:(v.entries||[]).slice(),diary:typeof v.diary==='string'?v.diary:''}}}catch(e){}
+ renderDay();
+}
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
+
+$('setBtn').onclick=()=>{
+ editing={type:'set'};
+ $('sheet').innerHTML=`<h3>宝宝资料</h3>
+ <label class="fl">宝宝名字 / 小名<input type="text" name="name" value="${esc(profile.name||'')}"></label>
+ <label class="fl">预产期<input type="date" name="due" value="${esc(profile.due||'')}"></label>
+ <label class="fl">出生日期（出生后填写，会自动算周岁）<input type="date" name="birth" value="${esc(profile.birth||'')}"></label>
+ <div class="acts"><button type="button" class="ghost" id="canB">取消</button><button type="button" class="pri" id="saveSet">保存</button></div>
+ <p class="fl" style="margin-top:16px">已登录：<span id="who"></span> <button type="button" class="ghost" id="logout" style="margin-left:8px">退出登录</button></p>`;
+ $('who').textContent=me||'';$('logout').onclick=()=>sb.auth.signOut();
+ $('ov').classList.add('on');
+ $('saveSet').onclick=()=>{const p={};$('sheet').querySelectorAll('input').forEach(i=>{if(i.value)p[i.name]=i.value});profile=p;put('meta/profile',p);close();render();toast('已保存')};
+};
+
+function useLocal(){
+ local=true;try{const s=JSON.parse(localStorage.getItem(LS)||'{}');days=s.days||{};records=s.records||[];profile=s.profile||{}}catch(e){}try{photos=JSON.parse(localStorage.getItem(LS+'-ph')||'{}')}catch(e){}
+ status('目前数据只存在这台设备的浏览器里');render();
+}
+const Q=[['feed','配方奶','c3'],['sleep','睡觉','c5'],['wake','起床','c2'],['poo','便便','c1'],['temp','体温','c1'],['med','药/疫苗','c5'],['more','更多','c4']];
+$('qrow').innerHTML=Q.map(([k,n,c])=>`<button data-q="${k}"><span class="ib ${c}">${k==='more'?'<svg class="ico" viewBox="0 0 48 48"><circle cx="14" cy="24" r="4" fill="#5fbf8f"/><circle cx="24" cy="24" r="4" fill="#5fbf8f"/><circle cx="34" cy="24" r="4" fill="#5fbf8f"/></svg>':ico(k)}</span>${n}</button>`).join('');
+$('qrow').addEventListener('click',ev=>{const b=ev.target.closest('[data-q]');if(!b)return;const k=b.dataset.q,now=Date.now(),on=all().find(e=>e.type==='sleep'&&!e.end);
+ if(k==='more'){$('fab').click();return}
+ if(k==='sleep'){if(on){toast('宝宝已经在睡了');return}store({id:uid(),type:'sleep',t:now});view=dk(now);renderDay();toast('开始睡觉 · 晚安');return}
+ if(k==='wake'){if(!on){toast('没有正在睡的记录');return}store({...on,end:now});view=dk(now);renderDay();toast('起床啦，睡了'+dur(now-on.t));return}
+ if(k==='pee'||k==='poo'){store({id:uid(),type:'diaper',t:now,kind:k==='pee'?'尿':'便'});view=dk(now);renderDay();toast('已记录'+(k==='pee'?'尿尿':'便便')+' · 点记录可修改');return}
+ open({id:uid(),type:k,t:now});
+});
+let dt;$('diary').addEventListener('input',()=>{clearTimeout(dt);dt=setTimeout(saveDiary,800)});$('diary').addEventListener('blur',()=>{clearTimeout(dt);saveDiary()});
+function saveDiary(){const v=$('diary').value,k=view,day=days[k]||(days[k]={d:k,entries:[]});if((day.diary||'')===v)return;day.diary=v;put('days/'+k,dayBody(k))}
+const TABS=['home','log','stats','guide','album'];
+function show(first){const h=location.hash.slice(1),t=TABS.includes(h)?h:'home';
+ TABS.forEach(x=>{$('t-'+x).hidden=x!==t});
+ document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'));
+ $('fab').hidden=t==='home'||t==='log';if(!first)window.scrollTo(0,0);if(t==='stats')drawCharts()}
+$('nav').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(!b)return;if(location.hash==='#'+b.dataset.tab)window.scrollTo(0,0);else location.hash=b.dataset.tab});
+addEventListener('hashchange',()=>show());show(true);
+$('fab').onclick=()=>{editing={type:'pick'};$('sheet').innerHTML=`<h3>记一笔</h3><div class="quick">${Object.keys(T).map(t=>`<button type="button" class="qb ${T[t][1]}" data-new="${t}">${ico(t)}${T[t][0]}</button>`).join('')}</div><div class="acts"><button type="button" class="ghost" id="canB" style="flex:1">取消</button></div>`;$('ov').classList.add('on')};
+render();
+setInterval(renderTimers,30000);
+// ---------- Supabase ----------
+const SB_URL='https://jlvldwyiyitydnwpidmj.supabase.co',SB_KEY='sb_publishable_QLdU7jXJoEaAlRKDPZzgSw_fjn3rFO0';
+const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+let me=null,started=false,loaded=false;
+const cache=new Map(),subs=[],CK='babylog-cache-v1';
+const snap=p=>{const b=cache.get(p);return{id:p.split('/').pop(),exists:b!==undefined,data:()=>b,metadata:{fromCache:false,hasPendingWrites:false}}};
+let et;const emit=()=>{subs.forEach(f=>f());clearTimeout(et);et=setTimeout(()=>{try{const o={};cache.forEach((v,k)=>{if(!k.startsWith('photos/'))o[k]=v});localStorage.setItem(CK,JSON.stringify(o))}catch(e){}},500)};
+const fail=e=>({code:'unavailable',message:e&&e.message||''});
+const shim={
+ doc(path){return{
+  async set(body){cache.set(path,body);emit();const{error}=await sb.from('babylog_docs').upsert({path,body,updated_at:new Date().toISOString()});if(error)throw fail(error)},
+  async get(){const{data,error}=await sb.from('babylog_docs').select('body').eq('path',path).maybeSingle();if(error)throw fail(error);if(data)cache.set(path,data.body);return snap(path)},
+  async delete(){cache.delete(path);emit();const{error}=await sb.from('babylog_docs').delete().eq('path',path);if(error)throw fail(error)},
+  onSnapshot(cb){const f=()=>cb(snap(path));subs.push(f);if(loaded)f();return()=>{}}}},
+ collection(pre){let lim=1000,desc=false;const q={orderBy(f,d){desc=d==='desc';return q},limit(n){lim=n;return q},
+  onSnapshot(cb){const f=()=>{let ks=[...cache.keys()].filter(k=>k.startsWith(pre+'/')).sort();if(desc)ks.reverse();cb({docs:ks.slice(0,lim).map(snap),size:0,metadata:{fromCache:false}})};subs.push(f);if(loaded)f();return()=>{}}};return q}
+};
+async function loadAll(){
+ for(let from=0;;from+=1000){const{data,error}=await sb.from('babylog_docs').select('path,body').order('path').range(from,from+999);
+  if(error){status('读取数据失败，请检查网络');return}
+  if(from===0)[...cache.keys()].forEach(k=>cache.delete(k));
+  data.forEach(r=>cache.set(r.path,r.body));if(data.length<1000)break}
+ loaded=true;status('');emit();
+}
+function listen(){
+ db.collection('days').orderBy('d','desc').limit(400).onSnapshot(s=>{
+  const nd={};s.docs.forEach(x=>{const v=x.data();if(v&&Array.isArray(v.entries))nd[x.id]={d:x.id,entries:v.entries.slice(),diary:typeof v.diary==='string'?v.diary:''}});
+  days=nd;render()});
+ db.collection('photos').onSnapshot(s=>{const p={};s.docs.forEach(x=>{const v=x.data();if(v&&typeof v.d==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v.d))p[x.id]=v.d});photos=p;renderRare()});
+ db.doc('meta/profile').onSnapshot(s=>{profile=s.exists?{...s.data()}:{};render()});
+ db.doc('meta/records').onSnapshot(s=>{const v=s.exists?s.data():null;records=v&&Array.isArray(v.list)?v.list.slice():[];render()});
+}
+async function start(session){
+ if(started)return;started=true;me=session.user.email;$('auth').hidden=true;
+ const{data:mem}=await sb.from('babylog_members').select('email').limit(1);
+ if(!mem||!mem.length){try{sessionStorage.setItem('bl-denied','1')}catch(e){}await sb.auth.signOut();return}
+ db=shim;listen();
+ try{const c=JSON.parse(localStorage.getItem(CK)||'null');if(c){Object.entries(c).forEach(([k,v])=>cache.set(k,v));loaded=true;emit();status('正在同步…')}}catch(e){}
+ await loadAll();
+ sb.channel('babylog').on('postgres_changes',{event:'*',schema:'public',table:'babylog_docs'},p=>{
+  if(p.eventType==='DELETE'){if(p.old&&p.old.path)cache.delete(p.old.path)}else if(p.new&&p.new.path)cache.set(p.new.path,p.new.body);emit()}).subscribe();
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadAll()});
+}
+$('authBear').innerHTML=document.querySelector('.bear').outerHTML;
+let signup=false;
+$('authMode').onclick=()=>{signup=!signup;$('authGo').textContent=signup?'注册':'登录';$('authMode').textContent=signup?'已经有账号？登录':'第一次使用？注册账号';$('authSub').textContent=signup?'用你的电邮注册一个账号':'用你的电邮登录';$('authMsg').textContent=''};
+$('authF').addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target,email=f.email.value.trim(),password=f.pw.value;$('authMsg').textContent='请稍等…';
+ if(signup){const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
+  if(error){$('authMsg').textContent='注册失败：'+error.message;return}
+  if(data.session)return;$('authMsg').textContent='注册成功！请到邮箱点确认链接，然后回到这里登录。';signup=true;$('authMode').click();return}
+ const{error}=await sb.auth.signInWithPassword({email,password});
+ if(error)$('authMsg').textContent=/confirm/i.test(error.message)?'请先到邮箱点确认链接':'电邮或密码不对，请再试一次';
+});
+sb.auth.onAuthStateChange((ev,session)=>{if(session&&!started)start(session);if(ev==='SIGNED_OUT'){try{localStorage.removeItem(CK)}catch(e){}location.reload()}});
+try{if(sessionStorage.getItem('bl-denied')){sessionStorage.removeItem('bl-denied');$('authMsg').textContent='这个电邮还没有权限查看宝宝的记录，请联系妈妈加入。'}}catch(e){}
+sb.auth.getSession().then(({data})=>{if(data.session)start(data.session);else $('auth').hidden=false});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
